@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Luas Tanah (m², Hektar, Bahu & Ru)</title>
+    <!-- Memuat Tailwind CSS untuk tata letak responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f3;
+        }
+        /* Animasi halus saat nilai berubah */
+        .transition-card {
+            transition: all 0.2s ease-in-out;
+        }
+        /* Menghilangkan panah spinner pada input angka agar lebih bersih */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-emerald-900 text-white shadow-md">
+        <div class="max-w-3xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
+                    <svg class="w-6 h-6 text-emerald-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    Kalkulator Luas Tanah
+                    <span class="text-[11px] font-bold uppercase tracking-wider bg-emerald-700/90 text-emerald-100 border border-emerald-500/50 px-2.5 py-0.5 rounded-full">
+                        Projek AAW
+                    </span>
+                </h1>
+                <p class="text-emerald-200 text-xs sm:text-sm mt-0.5">Konversi instan m² ke Hektar, Bahu, Ru & istilah Jawa</p>
+            </div>
+
+            <!-- Pilihan Patokan Daerah -->
+            <div class="bg-emerald-950/60 px-3 py-2 rounded-xl border border-emerald-700/60 flex items-center justify-between sm:justify-end gap-2">
+                <label for="patokanBahu" class="text-xs text-emerald-200 font-medium whitespace-nowrap">Patokan 1 Bahu:</label>
+                <select id="patokanBahu" onchange="hitungSemua()" class="bg-emerald-800 text-white text-xs sm:text-sm font-semibold rounded-lg px-2.5 py-1.5 border border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+                    <option value="7000" selected>7.000 m² (Umum)</option>
+                    <option value="7096">7.096 m² (Adat 1)</option>
+                    <option value="7140">7.140 m² (Adat 2)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-3xl w-full mx-auto px-4 py-6 flex-grow space-y-6">
+
+        <!-- Tab Mode Perhitungan -->
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-2 gap-1.5">
+            <button id="btnModeTunggal" onclick="gantiMode('tunggal')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-emerald-700 text-white shadow-sm">
+                1 Bidang Tanah
+            </button>
+            <button id="btnModeBanyak" onclick="gantiMode('banyak')" class="py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
+                Banyak Bidang (Total)
+            </button>
+        </div>
+
+        <!-- PANEL INPUT: MODE 1 BIDANG -->
+        <section id="panelTunggal" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <label for="inputTunggal" class="block text-sm font-semibold text-slate-700 mb-2">
+                Masukkan Luas Tanah (Meter Persegi)
+            </label>
+            <div class="relative flex items-center">
+                <input 
+                    type="text" 
+                    inputmode="decimal"
+                    id="inputTunggal" 
+                    oninput="handleInputTunggal(this)"
+                    placeholder="Contoh: 909 atau 16170" 
+                    class="w-full text-2xl sm:text-3xl font-bold text-slate-900 bg-slate-50 border-2 border-slate-300 rounded-xl pl-4 pr-20 py-4 focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+                >
+                <span class="absolute right-4 text-lg font-bold text-slate-400 select-none">m²</span>
+            </div>
+
+            <!-- Tombol Contoh Cepat -->
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="text-xs text-slate-500">Coba contoh cepat:</span>
+                <button type="button" onclick="isiContoh(875)" class="text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition">875 m² (Sewolon)</button>
+                <button type="button" onclick="isiContoh(909)" class="text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition">909 m²</button>
+                <button type="button" onclick="isiContoh(1750)" class="text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition">1.750 m² (Seprapat)</button>
+                <button type="button" onclick="isiContoh(7000)" class="text-xs bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 px-2.5 py-1 rounded-lg font-medium transition">7.000 m² (Sebahu)</button>
+                <button type="button" onclick="resetInput()" class="text-xs text-rose-600 hover:text-rose-700 font-medium ml-auto px-2 py-1">Hapus</button>
+            </div>
+        </section>
+
+        <!-- PANEL INPUT: MODE BANYAK BIDANG (SEPERTI TABEL) -->
+        <section id="panelBanyak" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-800">Daftar Rincian Bidang Tanah (m²)</h2>
+                    <p class="text-xs text-slate-500">Masukkan beberapa angka seperti di SPPT/sertifikat, otomatis dijumlahkan.</p>
+                </div>
+                <button type="button" onclick="muatContohTabel()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg font-semibold transition">
+                    Isi Contoh 8 Bidang
+                </button>
+            </div>
+
+            <div id="daftarBidangContainer" class="space-y-2.5">
+                <!-- Baris input akan dibuat otomatis oleh JavaScript -->
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <button type="button" onclick="tambahBarisBidang()" class="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Tambah Bidang
+                </button>
+
+                <button type="button" onclick="resetBanyakBidang()" class="text-xs text-rose-600 hover:text-rose-700 font-semibold px-3 py-2">
+                    Kosongkan Semua
+                </button>
+            </div>
+
+            <!-- Total Meter Persegi -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+                <span class="text-sm font-semibold text-slate-600">Total Keseluruhan Luas:</span>
+                <span id="labelTotalM2" class="text-xl sm:text-2xl font-extrabold text-slate-900">0 m²</span>
+            </div>
+        </section>
+
+        <!-- HASIL KONVERSI OTOMATIS -->
+        <section aria-label="Hasil Konversi" class="space-y-4">
+            
+            <!-- Kotak Utama: Terjemahan Bahasa Sehari-hari / Istilah Jawa -->
+            <div class="bg-gradient-to-br from-emerald-800 to-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-emerald-700">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span class="inline-block text-xs font-semibold uppercase tracking-wider bg-emerald-700/80 text-emerald-100 px-2.5 py-1 rounded-md mb-2">
+                            Sebutan Ukuran Tanah (Jawa)
+                        </span>
+                        <h2 id="hasilIstilahJawa" class="text-xl sm:text-2xl font-extrabold leading-snug text-white">
+                            0 m² (Belum ada angka)
+                        </h2>
+                        <p id="hasilDetailJawa" class="text-emerald-200 text-xs sm:text-sm mt-1.5">
+                            Ketik angka luas tanah di atas untuk melihat langsung rinciannya.
+                        </p>
+                    </div>
+                    <button onclick="salinHasil()" title="Salin ringkasan hasil" class="bg-white/10 hover:bg-white/20 text-white p-2.5 rounded-xl transition shrink-0 flex items-center gap-1.5 text-xs font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        <span class="hidden sm:inline">Salin</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Simpan ke Google Sheets -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="flex-grow">
+                    <label for="inputKeterangan" class="sr-only">Keterangan / Lokasi Tanah</label>
+                    <input 
+                        type="text" 
+                        id="inputKeterangan" 
+                        placeholder="Catatan / Lokasi tanah (Contoh: Sawah Blok Wetan)..." 
+                        class="w-full text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+                    >
+                </div>
+                <button 
+                    type="button" 
+                    id="btnSimpanSheets" 
+                    onclick="simpanKeGoogleSheets()" 
+                    class="inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition shrink-0"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                    </svg>
+                    <span id="teksBtnSimpan">Simpan ke Google Sheets</span>
+                </button>
+            </div>
+
+            <!-- Grid 3 Kartu Satuan Utama -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <!-- Kartu Hektar -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm transition-card">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Hektar (ha)</span>
+                        <span class="text-xs bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded-md">÷ 10.000</span>
+                    </div>
+                    <div id="hasilHektar" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+                    <p class="text-xs text-slate-500 mt-1">hektar</p>
+                </div>
+
+                <!-- Kartu Bahu -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm transition-card">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Bahu</span>
+                        <span id="badgeRumusBahu" class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-md">÷ 7.000</span>
+                    </div>
+                    <div id="hasilBahu" class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1">0</div>
+                    <p class="text-xs text-slate-500 mt-1">bahu</p>
+                </div>
+
+                <!-- Kartu Ru -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm transition-card">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ru / Bata</span>
+                        <span id="badgeRumusRu" class="text-xs bg-amber-50 text-amber-700 font-semibold px-2 py-0.5 rounded-md">÷ 14</span>
+                    </div>
+                    <div id="hasilRu" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+                    <p class="text-xs text-slate-500 mt-1">ru (1 ru = 14 m²)</p>
+                </div>
+            </div>
+
+            <!-- Tabel Rincian Perbandingan Patokan -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-700">Tabel Referensi & Rincian Pecahan</h3>
+                    <span id="infoPatokanAktif" class="text-xs text-slate-500 font-medium">1 Bahu = 7.000 m²</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100/70 text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-4 font-semibold">Sebutan</th>
+                                <th class="py-2.5 px-4 font-semibold">Ukuran Ru</th>
+                                <th class="py-2.5 px-4 font-semibold">Patokan m²</th>
+                                <th class="py-2.5 px-4 font-semibold text-right">Hasil Tanah Anda</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Hektar</td>
+                                <td class="py-2.5 px-4 text-slate-600" id="refRuHektar">714,29 ru</td>
+                                <td class="py-2.5 px-4 text-slate-600">10.000 m²</td>
+                                <td class="py-2.5 px-4 font-bold text-slate-900 text-right" id="tblHektar">0 ha</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-semibold text-emerald-800">Sebahu (1)</td>
+                                <td class="py-2.5 px-4 text-slate-600">500 ru</td>
+                                <td class="py-2.5 px-4 text-slate-600" id="refM2Bahu">7.000 m²</td>
+                                <td class="py-2.5 px-4 font-bold text-emerald-800 text-right" id="tblBahu">0 bahu</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Setengah (1/2)</td>
+                                <td class="py-2.5 px-4 text-slate-600">250 ru</td>
+                                <td class="py-2.5 px-4 text-slate-600" id="refM2Setengah">3.500 m²</td>
+                                <td class="py-2.5 px-4 font-bold text-slate-900 text-right" id="tblSetengah">0x setengah</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Seprapat (1/4)</td>
+                                <td class="py-2.5 px-4 text-slate-600">125 ru</td>
+                                <td class="py-2.5 px-4 text-slate-600" id="refM2Seprapat">1.750 m²</td>
+                                <td class="py-2.5 px-4 font-bold text-slate-900 text-right" id="tblSeprapat">0x seprapat</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Sewolon (1/8)</td>
+                                <td class="py-2.5 px-4 text-slate-600">62,5 ru</td>
+                                <td class="py-2.5 px-4 text-slate-600" id="refM2Sewolon">875 m²</td>
+                                <td class="py-2.5 px-4 font-bold text-slate-900 text-right" id="tblSewolon">0x sewolon</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer Penjelasan Lengkap Istilah Tanah Jawa -->
+    <footer class="max-w-3xl w-full mx-auto px-4 pb-8 pt-2">
+        <div class="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-5 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-3 shadow-sm">
+            <h3 class="font-bold text-emerald-950 text-sm sm:text-base flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                Mengenal Istilah Ukuran Tanah Tradisional Jawa
+            </h3>
+            <ul class="space-y-2 list-disc pl-4 text-slate-600">
+                <li>
+                    <strong class="text-slate-800">Bahu (Bau / Sak Bau):</strong> Satuan luas tanah tradisional terbesar di pedesaan Jawa yang setara dengan <strong class="text-emerald-900">500 ru</strong> atau <strong class="text-emerald-900">7.000 m²</strong> (hampir tiga perempat hektar). Dahulu, 1 bahu diartikan sebagai takaran luas lahan sawah yang sanggup digarap oleh tenaga <em>satu bahu/orang petani dewasa</em> dalam satu musim tanam.
+                </li>
+                <li>
+                    <strong class="text-slate-800">Ru (Bata / Ubin):</strong> Satuan unit terkecil berupa persegi berukuran sisi 1 tumbak (3,75 m × 3,75 m = 14,0625 m²) yang dalam praktik sehari-hari dibulatkan menjadi <strong class="text-emerald-900">14 m²</strong>.
+                </li>
+                <li>
+                    <strong class="text-slate-800">Pecahan Bahu:</strong> Untuk memudahkan penyebutan saat jual beli atau bagi waris, 1 bahu dibagi menjadi <strong class="text-slate-800">Setengah</strong> (250 ru / 3.500 m²), <strong class="text-slate-800">Seprapat</strong> (1/4 bahu = 125 ru / 1.750 m²), dan <strong class="text-slate-800">Sewolon</strong> atau <em>seperwolu</em> (1/8 bahu = 62,5 ru / 875 m²).
+                </li>
+            </ul>
+            <div class="pt-3 mt-3 border-t border-emerald-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-emerald-800">
+                <span class="font-medium">Kalkulator Konversi Luas Tanah (m², Hektar, Bahu & Ru)</span>
+                <span class="font-bold tracking-wide bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full border border-emerald-300">
+                    © Projek AAW
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Notifikasi Toast Salin -->
+    <div id="toastNotif" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+        Hasil berhasil disalin ke clipboard!
+    </div>
+
+    <script>
+        // URL Web App Google Apps Script (Projek AAW)
+        const URL_APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbyuv7E3XPcFkk_9FULxyemUDbFmg3_7p8v9YWsPMjeDpNc2Nv0zrCUKUIfSwWg3lPrP/exec";
+
+        // State aplikasi
+        let modeAktif = 'tunggal';
+        let nilaiM2Aktif = 0;
+
+        // Menampilkan notifikasi toast kustom
+        function tampilkanNotif(pesan, isError = false) {
+            const toast = document.getElementById('toastNotif');
+            toast.textContent = pesan;
+            toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity duration-200 z-50 ${isError ? 'bg-rose-700' : 'bg-slate-900'}`;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // Format angka standar Indonesia (titik untuk ribuan, koma untuk desimal)
+        function formatAngka(angka, maksDesimal = 4) {
+            if (isNaN(angka) || angka === 0) return '0';
+            return new Intl.NumberFormat('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: maksDesimal
+            }).format(angka);
+        }
+
+        // Membersihkan input string menjadi angka valid
+        function parseAngkaInput(str) {
+            if (!str) return 0;
+            // Hapus titik pemisah ribuan jika pengguna mengetik titik, ganti koma jadi titik desimal
+            let bersih = str.toString().replace(/\./g, '').replace(/,/g, '.').replace(/[^0-9.]/g, '');
+            let hasil = parseFloat(bersih);
+            return isNaN(hasil) ? 0 : hasil;
+        }
+
+        // Ganti antara Mode 1 Bidang dan Mode Banyak Bidang
+        function gantiMode(mode) {
+            modeAktif = mode;
+            const btnTunggal = document.getElementById('btnModeTunggal');
+            const btnBanyak = document.getElementById('btnModeBanyak');
+            const panelTunggal = document.getElementById('panelTunggal');
+            const panelBanyak = document.getElementById('panelBanyak');
+
+            if (mode === 'tunggal') {
+                btnTunggal.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-emerald-700 text-white shadow-sm";
+                btnBanyak.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100";
+                panelTunggal.classList.remove('hidden');
+                panelBanyak.classList.add('hidden');
+                handleInputTunggal(document.getElementById('inputTunggal'));
+            } else {
+                btnBanyak.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all bg-emerald-700 text-white shadow-sm";
+                btnTunggal.className = "py-2.5 px-4 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100";
+                panelBanyak.classList.remove('hidden');
+                panelTunggal.classList.add('hidden');
+                
+                // Pastikan minimal ada 3 baris input saat pertama kali dibuka
+                const container = document.getElementById('daftarBidangContainer');
+                if (container.children.length === 0) {
+                    tambahBarisBidang();
+                    tambahBarisBidang();
+                    tambahBarisBidang();
+                }
+                hitungTotalBanyakBidang();
+            }
+        }
+
+        // Handler saat mengetik di input tunggal
+        function handleInputTunggal(el) {
+            nilaiM2Aktif = parseAngkaInput(el.value);
+            hitungSemua();
+        }
+
+        // Tombol contoh cepat di mode tunggal
+        function isiContoh(nilai) {
+            const input = document.getElementById('inputTunggal');
+            input.value = formatAngka(nilai, 0);
+            nilaiM2Aktif = nilai;
+            hitungSemua();
+        }
+
+        function resetInput() {
+            const input = document.getElementById('inputTunggal');
+            input.value = '';
+            nilaiM2Aktif = 0;
+            hitungSemua();
+            input.focus();
+        }
+
+        // Fungsi untuk Mode Banyak Bidang
+        function tambahBarisBidang(nilaiAwal = '') {
+            const container = document.getElementById('daftarBidangContainer');
+            const nomor = container.children.length + 1;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 baris-bidang';
+            row.innerHTML = `
+                <span class="w-8 text-xs font-bold text-slate-400 text-center nomor-urut">#${nomor}</span>
+                <div class="relative flex-grow">
+                    <input 
+                        type="text" 
+                        inputmode="decimal"
+                        value="${nilaiAwal}"
+                        oninput="hitungTotalBanyakBidang()"
+                        placeholder="Luas bidang ke-${nomor}..." 
+                        class="input-bidang w-full text-base font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl pl-3.5 pr-12 py-2.5 focus:outline-none focus:border-emerald-600 focus:bg-white"
+                    >
+                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">m²</span>
+                </div>
+                <button type="button" onclick="hapusBarisBidang(this)" title="Hapus baris" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function hapusBarisBidang(btn) {
+            const container = document.getElementById('daftarBidangContainer');
+            if (container.children.length > 1) {
+                btn.closest('.baris-bidang').remove();
+                perbaruiNomorUrut();
+                hitungTotalBanyakBidang();
+            } else {
+                const input = btn.closest('.baris-bidang').querySelector('input');
+                input.value = '';
+                hitungTotalBanyakBidang();
+            }
+        }
+
+        function perbaruiNomorUrut() {
+            const rows = document.querySelectorAll('.baris-bidang');
+            rows.forEach((row, index) => {
+                const num = index + 1;
+                row.querySelector('.nomor-urut').textContent = `#${num}`;
+                row.querySelector('input').placeholder = `Luas bidang ke-${num}...`;
+            });
+        }
+
+        function hitungTotalBanyakBidang() {
+            const inputs = document.querySelectorAll('.input-bidang');
+            let total = 0;
+            inputs.forEach(inp => {
+                total += parseAngkaInput(inp.value);
+            });
+            nilaiM2Aktif = total;
+            document.getElementById('labelTotalM2').textContent = `${formatAngka(total, 2)} m²`;
+            hitungSemua();
+        }
+
+        function resetBanyakBidang() {
+            const container = document.getElementById('daftarBidangContainer');
+            container.innerHTML = '';
+            tambahBarisBidang();
+            tambahBarisBidang();
+            tambahBarisBidang();
+            hitungTotalBanyakBidang();
+        }
+
+        // Memuat contoh 8 bidang dari gambar pertama pengguna
+        function muatContohTabel() {
+            const dataContoh = [5897, 520, 1467, 299, 458, 2088, 1421, 4020];
+            const container = document.getElementById('daftarBidangContainer');
+            container.innerHTML = '';
+            dataContoh.forEach(angka => {
+                tambahBarisBidang(formatAngka(angka, 0));
+            });
+            hitungTotalBanyakBidang();
+        }
+
+        // Menerjemahkan angka m² menjadi kalimat istilah Jawa yang natural
+        function terjemahkanKeIstilahJawa(m2, satuBahuM2, satuRuM2) {
+            if (m2 <= 0) {
+                return {
+                    utama: "0 m² (Belum ada angka)",
+                    detail: "Ketik angka luas tanah di atas untuk melihat langsung rinciannya."
+                };
+            }
+
+            const setengahM2 = satuBahuM2 / 2;
+            const seprapatM2 = satuBahuM2 / 4;
+            const sewolonM2 = satuBahuM2 / 8;
+            const toleransi = 15; // toleransi selisih m² untuk dianggap "pas"
+
+            // Hitung jumlah bahu bulat dan sisanya
+            let jumlahBahu = Math.floor(m2 / satuBahuM2);
+            let sisaM2 = m2 % satuBahuM2;
+
+            // Jika sisa sangat mendekati 1 bahu penuh
+            if (satuBahuM2 - sisaM2 <= toleransi) {
+                jumlahBahu += 1;
+                sisaM2 = 0;
+            }
+
+            let bagianTeks = [];
+            if (jumlahBahu > 0) {
+                bagianTeks.push(jumlahBahu === 1 ? "Sebahu (1 Bahu)" : `${jumlahBahu} Bahu`);
+            }
+
+            // Cek pecahan pada sisaM2 (Setengah, Seprapat, Sewolon)
+            if (sisaM2 > toleransi) {
+                if (Math.abs(sisaM2 - setengahM2) <= toleransi) {
+                    bagianTeks.push("Setengah");
+                    sisaM2 = 0;
+                } else if (sisaM2 > setengahM2) {
+                    bagianTeks.push("Setengah");
+                    sisaM2 -= setengahM2;
+                }
+
+                if (sisaM2 > toleransi) {
+                    if (Math.abs(sisaM2 - seprapatM2) <= toleransi) {
+                        bagianTeks.push("Seprapat");
+                        sisaM2 = 0;
+                    } else if (sisaM2 > seprapatM2) {
+                        bagianTeks.push("Seprapat");
+                        sisaM2 -= seprapatM2;
+                    }
+                }
+
+                if (sisaM2 > toleransi) {
+                    if (Math.abs(sisaM2 - sewolonM2) <= toleransi) {
+                        bagianTeks.push("Sewolon");
+                        sisaM2 = 0;
+                    } else if (sisaM2 > sewolonM2) {
+                        bagianTeks.push("Sewolon");
+                        sisaM2 -= sewolonM2;
+                    }
+                }
+            }
+
+            let kalimatUtama = "";
+            if (bagianTeks.length === 0) {
+                // Kurang dari 1 sewolon
+                const ru = m2 / satuRuM2;
+                kalimatUtama = `Kurang dari Sewolon (Sekitar ${formatAngka(ru, 1)} ru)`;
+            } else {
+                kalimatUtama = bagianTeks.join(" + ");
+                if (sisaM2 > toleransi) {
+                    const sisaRu = sisaM2 / satuRuM2;
+                    kalimatUtama += ` lebih ${formatAngka(sisaM2, 0)} m² (±${formatAngka(sisaRu, 1)} ru)`;
+                } else {
+                    kalimatUtama += " (Pas)";
+                }
+            }
+
+            const totalRu = m2 / satuRuM2;
+            const kalimatDetail = `Total ${formatAngka(m2, 2)} m² = ${formatAngka(m2 / 10000, 4)} hektar atau setara ${formatAngka(totalRu, 2)} ru.`;
+
+            return {
+                utama: kalimatUtama,
+                detail: kalimatDetail
+            };
+        }
+
+        // Fungsi utama menghitung seluruh satuan dan memperbarui UI
+        function hitungSemua() {
+            const satuBahuM2 = parseFloat(document.getElementById('patokanBahu').value);
+            const satuRuM2 = satuBahuM2 / 500; // 1 Bahu selalu 500 ru
+
+            // Perbarui label patokan
+            document.getElementById('badgeRumusBahu').textContent = `÷ ${formatAngka(satuBahuM2, 0)}`;
+            document.getElementById('badgeRumusRu').textContent = `÷ ${formatAngka(satuRuM2, 2)}`;
+            document.getElementById('infoPatokanAktif').textContent = `1 Bahu = ${formatAngka(satuBahuM2, 0)} m² (1 Ru = ${formatAngka(satuRuM2, 2)} m²)`;
+
+            // Perbarui tabel referensi patokan
+            document.getElementById('refRuHektar').textContent = `${formatAngka(10000 / satuRuM2, 1)} ru`;
+            document.getElementById('refM2Bahu').textContent = `${formatAngka(satuBahuM2, 0)} m²`;
+            document.getElementById('refM2Setengah').textContent = `${formatAngka(satuBahuM2 / 2, 0)} m²`;
+            document.getElementById('refM2Seprapat').textContent = `${formatAngka(satuBahuM2 / 4, 0)} m²`;
+            document.getElementById('refM2Sewolon').textContent = `${formatAngka(satuBahuM2 / 8, 1)} m²`;
+
+            // Hitung nilai konversi
+            const hektar = nilaiM2Aktif / 10000;
+            const bahu = nilaiM2Aktif / satuBahuM2;
+            const ru = nilaiM2Aktif / satuRuM2;
+
+            const setengah = nilaiM2Aktif / (satuBahuM2 / 2);
+            const seprapat = nilaiM2Aktif / (satuBahuM2 / 4);
+            const sewolon = nilaiM2Aktif / (satuBahuM2 / 8);
+
+            // Tampilkan ke kartu utama
+            document.getElementById('hasilHektar').textContent = formatAngka(hektar, 4);
+            document.getElementById('hasilBahu').textContent = formatAngka(bahu, 3);
+            document.getElementById('hasilRu').textContent = formatAngka(ru, 2);
+
+            // Tampilkan ke tabel
+            document.getElementById('tblHektar').textContent = `${formatAngka(hektar, 4)} ha`;
+            document.getElementById('tblBahu').textContent = `${formatAngka(bahu, 3)} bahu`;
+            document.getElementById('tblSetengah').textContent = `${formatAngka(setengah, 2)}x setengah`;
+            document.getElementById('tblSeprapat').textContent = `${formatAngka(seprapat, 2)}x seprapat`;
+            document.getElementById('tblSewolon').textContent = `${formatAngka(sewolon, 2)}x sewolon`;
+
+            // Tampilkan terjemahan istilah Jawa
+            const infoJawa = terjemahkanKeIstilahJawa(nilaiM2Aktif, satuBahuM2, satuRuM2);
+            document.getElementById('hasilIstilahJawa').textContent = infoJawa.utama;
+            document.getElementById('hasilDetailJawa').textContent = infoJawa.detail;
+        }
+
+        // Fungsi salin hasil ke clipboard
+        function salinHasil() {
+            if (nilaiM2Aktif <= 0) return;
+            const utama = document.getElementById('hasilIstilahJawa').textContent;
+            const detail = document.getElementById('hasilDetailJawa').textContent;
+            const teksSalin = `Hasil Hitung Tanah (Projek AAW):\n${utama}\n${detail}`;
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = teksSalin;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+
+            tampilkanNotif("Hasil berhasil disalin ke clipboard!");
+        }
+
+        // Fungsi mengirim dan menyimpan data perhitungan ke Google Sheets via Apps Script
+        async function simpanKeGoogleSheets() {
+            if (nilaiM2Aktif <= 0) {
+                tampilkanNotif("Masukkan ukuran luas tanah terlebih dahulu!", true);
+                return;
+            }
+
+            const btnSimpan = document.getElementById('btnSimpanSheets');
+            const teksBtn = document.getElementById('teksBtnSimpan');
+            const inputKet = document.getElementById('inputKeterangan');
+
+            const satuBahuM2 = parseFloat(document.getElementById('patokanBahu').value);
+            const hektar = (nilaiM2Aktif / 10000).toFixed(4);
+            const bahu = (nilaiM2Aktif / satuBahuM2).toFixed(3);
+            const sebutanJawa = document.getElementById('hasilIstilahJawa').textContent;
+
+            const payload = {
+                keterangan: inputKet.value.trim() || "Tanpa keterangan",
+                luasM2: nilaiM2Aktif,
+                hektar: parseFloat(hektar),
+                bahu: parseFloat(bahu),
+                sebutanJawa: sebutanJawa
+            };
+
+            // Ubah status tombol saat mengirim
+            btnSimpan.disabled = true;
+            teksBtn.textContent = "Menyimpan...";
+
+            try {
+                // Menggunakan mode 'no-cors' dengan text/plain agar tidak terblokir CORS Google Apps Script dari GitHub/Vercel
+                await fetch(URL_APPS_SCRIPT, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8"
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                tampilkanNotif("Data berhasil dikirim ke Google Sheets!");
+                inputKet.value = "";
+            } catch (error) {
+                console.error("Gagal menyimpan:", error);
+                tampilkanNotif("Gagal terhubung ke Google Sheets. Periksa koneksi internet.", true);
+            } finally {
+                btnSimpan.disabled = false;
+                teksBtn.textContent = "Simpan ke Google Sheets";
+            }
+        }
+
+        // Inisialisasi awal saat halaman dimuat
+        window.onload = function() {
+            hitungSemua();
+        };
+    </script>
+</body>
+</html>
